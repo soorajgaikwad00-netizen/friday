@@ -22,15 +22,15 @@ from livekit.agents.voice import Agent, AgentSession
 from livekit.agents.llm import mcp
 
 # Plugins
-from livekit.plugins import google as lk_google, openai as lk_openai, sarvam, silero
+from livekit.plugins import google as lk_google, groq, openai as lk_openai, sarvam, silero
 
 # ---------------------------------------------------------------------------
 # CONFIG
 # ---------------------------------------------------------------------------
 
-STT_PROVIDER       = "sarvam"
+STT_PROVIDER       = "groq"
 LLM_PROVIDER       = "gemini"
-TTS_PROVIDER       = "openai"
+TTS_PROVIDER       = "edge"
 
 GEMINI_LLM_MODEL   = "gemini-2.5-flash"
 OPENAI_LLM_MODEL   = "gpt-4o"
@@ -213,6 +213,19 @@ def _build_stt():
     elif STT_PROVIDER == "whisper":
         logger.info("STT → OpenAI Whisper")
         return lk_openai.STT(model="whisper-1")
+    elif STT_PROVIDER == "google":
+        logger.info("STT → Google Cloud Speech-to-Text (free tier)")
+        return lk_google.STT(
+            language="en-US",
+            model="latest_long",
+        )
+    elif STT_PROVIDER == "groq":
+        logger.info("STT → Groq Whisper (free tier)")
+        return groq.STT(
+            model="whisper-large-v3-turbo",
+            language="en",
+            api_key=os.getenv("GROQ_API_KEY"),
+        )
     else:
         raise ValueError(f"Unknown STT_PROVIDER: {STT_PROVIDER!r}")
 
@@ -240,6 +253,20 @@ def _build_tts():
     elif TTS_PROVIDER == "openai":
         logger.info("TTS → OpenAI TTS (%s / %s)", OPENAI_TTS_MODEL, OPENAI_TTS_VOICE)
         return lk_openai.TTS(model=OPENAI_TTS_MODEL, voice=OPENAI_TTS_VOICE, speed=TTS_SPEED)
+    elif TTS_PROVIDER == "google":
+        logger.info("TTS → Google Cloud Text-to-Speech (free tier)")
+        return lk_google.TTS(
+            language="en-US",
+            gender="female",
+            speaking_rate=TTS_SPEED,
+        )
+    elif TTS_PROVIDER == "edge":
+        logger.info("TTS → Edge TTS (local, free, no API key)")
+        from friday.local_tts import TTS as EdgeTTS
+        return EdgeTTS(
+            voice="en-GB-SoniaNeural",
+            rate=str(TTS_SPEED),
+        )
     else:
         raise ValueError(f"Unknown TTS_PROVIDER: {TTS_PROVIDER!r}")
 
@@ -304,11 +331,11 @@ class FridayAgent(Agent):
 # ---------------------------------------------------------------------------
 
 def _turn_detection() -> str:
-    return "stt" if STT_PROVIDER == "sarvam" else "vad"
+    return "stt" if STT_PROVIDER in ("sarvam", "google", "groq") else "vad"
 
 
 def _endpointing_delay() -> float:
-    return {"sarvam": 0.07, "whisper": 0.3}.get(STT_PROVIDER, 0.1)
+    return {"sarvam": 0.07, "whisper": 0.3, "google": 0.15, "groq": 0.15}.get(STT_PROVIDER, 0.1)
 
 
 async def entrypoint(ctx: JobContext) -> None:
