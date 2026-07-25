@@ -150,6 +150,12 @@ Wrong: "The stock market performed positively with gains across major indices.
 
 load_dotenv()
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(name)s] %(levelname)s %(message)s",
+    force=True,
+)
+
 logger = logging.getLogger("friday-agent")
 logger.setLevel(logging.INFO)
 
