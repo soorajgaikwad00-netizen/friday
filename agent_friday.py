@@ -29,11 +29,12 @@ from livekit.plugins import google as lk_google, groq, openai as lk_openai, sarv
 # ---------------------------------------------------------------------------
 
 STT_PROVIDER       = "groq"
-LLM_PROVIDER       = "gemini"
+LLM_PROVIDER       = "groq"
 TTS_PROVIDER       = "edge"
 
 GEMINI_LLM_MODEL   = "gemini-2.5-flash"
 OPENAI_LLM_MODEL   = "gpt-4o"
+GROQ_LLM_MODEL     = "llama-3.3-70b-versatile"
 
 OPENAI_TTS_MODEL   = "tts-1"
 OPENAI_TTS_VOICE   = "nova"       # "nova" has a clean, confident female tone
@@ -243,6 +244,12 @@ def _build_llm():
     elif LLM_PROVIDER == "gemini":
         logger.info("LLM → Google Gemini (%s)", GEMINI_LLM_MODEL)
         return lk_google.LLM(model=GEMINI_LLM_MODEL, api_key=os.getenv("GOOGLE_API_KEY"))
+    elif LLM_PROVIDER == "groq":
+        logger.info("LLM → Groq (%s)", GROQ_LLM_MODEL)
+        return groq.LLM(
+            model=GROQ_LLM_MODEL,
+            api_key=os.getenv("GROQ_API_KEY"),
+        )
     else:
         raise ValueError(f"Unknown LLM_PROVIDER: {LLM_PROVIDER!r}")
 
