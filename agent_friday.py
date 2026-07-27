@@ -24,16 +24,20 @@ from livekit.agents.llm import mcp
 # Plugins
 from livekit.plugins import google as lk_google, openai as lk_openai, sarvam, silero
 
+load_dotenv()
+
 # ---------------------------------------------------------------------------
 # CONFIG
 # ---------------------------------------------------------------------------
 
 STT_PROVIDER       = "sarvam"
-LLM_PROVIDER       = "gemini"
+LLM_PROVIDER       = os.getenv("LLM_PROVIDER", "gemini").lower()
 TTS_PROVIDER       = "openai"
 
 GEMINI_LLM_MODEL   = "gemini-2.5-flash"
 OPENAI_LLM_MODEL   = "gpt-4o"
+ATLASCLOUD_LLM_MODEL = os.getenv("ATLASCLOUD_MODEL", "deepseek-ai/deepseek-v4-pro")
+ATLASCLOUD_BASE_URL  = os.getenv("ATLASCLOUD_BASE_URL", "https://api.atlascloud.ai/v1")
 
 OPENAI_TTS_MODEL   = "tts-1"
 OPENAI_TTS_VOICE   = "nova"       # "nova" has a clean, confident female tone
@@ -148,8 +152,6 @@ Wrong: "The stock market performed positively with gains across major indices.
 # Bootstrap
 # ---------------------------------------------------------------------------
 
-load_dotenv()
-
 logger = logging.getLogger("friday-agent")
 logger.setLevel(logging.INFO)
 
@@ -221,6 +223,13 @@ def _build_llm():
     if LLM_PROVIDER == "openai":
         logger.info("LLM → OpenAI (%s)", OPENAI_LLM_MODEL)
         return lk_openai.LLM(model=OPENAI_LLM_MODEL)
+    elif LLM_PROVIDER == "atlascloud":
+        logger.info("LLM → Atlas Cloud (%s)", ATLASCLOUD_LLM_MODEL)
+        return lk_openai.LLM(
+            model=ATLASCLOUD_LLM_MODEL,
+            api_key=os.getenv("ATLASCLOUD_API_KEY"),
+            base_url=ATLASCLOUD_BASE_URL,
+        )
     elif LLM_PROVIDER == "gemini":
         logger.info("LLM → Google Gemini (%s)", GEMINI_LLM_MODEL)
         return lk_google.LLM(model=GEMINI_LLM_MODEL, api_key=os.getenv("GOOGLE_API_KEY"))
